@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLACK DIAMOND — Test della Personalità</title>
+
+<style>
+:root{
+    --gold:#d4b676;
+    --gold-light:#e8d7a8;
+    --gold-dark:#b89a5c;
+    --black-soft:#0d0d10;
+    --panel:#111116;
+    --bg:#050506;
+}
+
+body{
+    font-family:"Segoe UI",Arial,sans-serif;
+    background:var(--bg);
+    color:#f7f7f7;
+    margin:0;
+    padding:0;
+    font-size:22px;
+}
+
+/* COVER */
+#cover{
+    text-align:center;
+    padding:40px 20px;
+    background:var(--black-soft);
+    border-bottom:2px solid var(--gold);
+}
+
+.btn{
+    background:var(--gold);
+    color:#000;
+    padding:18px 36px;
+    border:none;
+    font-size:24px;
+    cursor:pointer;
+    border-radius:999px;
+    font-weight:600;
+    margin-top:32px;
+}
+
+.btn-secondary{
+    background:var(--gold-dark);
+    color:#000;
+    padding:16px 28px;
+    border:none;
+    font-size:22px;
+    cursor:pointer;
+    margin-top:20px;
+    border-radius:10px;
+}
+
+/* CONTENITORE TEST */
+#test-container{
+    max-width:980px;
+    margin:25px auto;
+    background:var(--panel);
+    padding:30px;
+    border-radius:14px;
+    border:1px solid var(--gold-dark);
+}
+
+/* DOMANDE */
+.question{
+    background:var(--black-soft);
+    color:var(--gold);
+    padding:22px;
+    font-size:26px;
+    font-weight:600;
+    border-left:5px solid var(--gold);
+    margin-top:24px;
+    border-radius:6px;
+}
+
+.answers label{
+    display:block;
+    margin:12px 0;
+    font-size:24px;
+}
+
+/* RISULTATO */
+#result{
+    margin-top:30px;
+    padding:24px;
+    border-radius:10px;
+    border:1px solid var(--gold);
+    background:#08080b;
+    display:none;
+}
+
+/* ANIMAZIONI */
+.title-animate{
+    animation:titleGlow 0.8s ease forwards;
+}
+
+@keyframes titleGlow {
+    0% { opacity:0; transform:translateY(-20px); }
+    100% { opacity:1; transform:translateY(0); }
+}
+
+.animated-text{
+    opacity:0;
+    animation:textReveal 0.8s ease forwards;
+}
+
+@keyframes textReveal {
+    0% { opacity:0; transform:translateY(10px); }
+    100% { opacity:1; transform:translateY(0); }
+}
+
+.delay-1{ animation-delay:0.2s; }
+.delay-2{ animation-delay:0.4s; }
+.delay-3{ animation-delay:0.6s; }
+</style>
+</head>
+
+<body>
+
+<!-- COVER -->
+<div id="cover">
+    <h1 class="title-animate" style="
+        color:var(--gold);
+        font-size:52px;
+        font-weight:800;
+        letter-spacing:4px;
+        margin-bottom:8px;
+        text-transform:uppercase;
+    ">BLACK DIAMOND</h1>
+
+    <p class="animated-text delay-1" style="color:var(--gold-light);font-size:28px;margin-top:10px;">
+        <b>Il tuo successo è il nostro successo.</b>
+    </p>
+
+    <p class="animated-text delay-2" style="color:var(--gold-light);font-size:24px;">
+        Test della Personalità — Archetipi Animali
+    </p>
+
+    <button class="btn" onclick="startTest()">Inizia il test</button>
+</div>
+
+<!-- CONTENITORE TEST -->
+<div id="test-container" style="display:none;">
+    <div id="question-counter" style="color:var(--gold-light);font-size:22px;margin-bottom:10px;"></div>
+    <div id="questions"></div>
+    <div id="result"></div>
+</div>
+<script>
+// ===============================
+// DOMANDE BASE + ADATTIVE
+// ===============================
+const baseQuestions = {
+    dominanza:["Ti capita spesso di prendere il comando in situazioni di gruppo?"],
+    decisione:["Ti senti a tuo agio nel prendere decisioni rapide?"],
+    logica:["Ti piace analizzare i problemi in modo razionale?"],
+    precisione:["Fai molta attenzione ai dettagli quando lavori?"],
+    comunicazione:["Ti senti a tuo agio nel parlare con persone nuove?"],
+    sensibilita:["Percepisci facilmente le emozioni degli altri?"],
+    creativita:["Ti piace trovare soluzioni originali ai problemi?"],
+    adattamento:["Ti adatti facilmente ai cambiamenti?"]
+};
+
+const adaptiveQuestions = {
+    dominanza:[
+        "Ti capita di voler avere il controllo delle situazioni?",
+        "Ti senti frustrato quando gli altri non seguono la tua direzione?"
+    ],
+    decisione:[
+        "Preferisci decidere tu piuttosto che aspettare gli altri?",
+        "Ti senti sicuro anche quando devi decidere con poche informazioni?"
+    ],
+    logica:[
+        "Valuti sempre pro e contro prima di agire?",
+        "Ti piace capire il funzionamento profondo delle cose?"
+    ],
+    precisione:[
+        "Ti infastidiscono gli errori anche piccoli?",
+        "Preferisci fare le cose lentamente ma perfette?"
+    ],
+    comunicazione:[
+        "Ti piace ascoltare e capire il punto di vista degli altri?",
+        "Ti capita di fare da ponte tra persone che non si capiscono?"
+    ],
+    sensibilita:[
+        "Ti preoccupi del benessere emotivo degli altri?",
+        "Le critiche ti toccano facilmente?"
+    ],
+    creativita:[
+        "Hai spesso idee nuove da proporre?",
+        "Ti annoi con attività troppo ripetitive?"
+    ],
+    adattamento:[
+        "Riesci a cambiare piano senza stressarti?",
+        "Ti senti a tuo agio in contesti nuovi?"
+    ]
+};
+
+const answerOptions = [
+    {value:1,label:"1 - Per niente"},
+    {value:2,label:"2 - Poco"},
+    {value:3,label:"3 - Abbastanza"},
+    {value:4,label:"4 - Molto"},
+    {value:5,label:"5 - Moltissimo"}
+];
+
+// ===============================
+// VARIABILI DI CONTROLLO
+// ===============================
+let currentIndex=0;
+let questionOrder=[];
+let adaptiveList=[];
+let finalQuestions=[];
+let totalQuestions=24;
+let answered=0;
+
+let scores={
+    dominanza:0,decisione:0,logica:0,precisione:0,
+    comunicazione:0,sensibilita:0,creativita:0,adattamento:0
+};
+
+// ===============================
+// AVVIO TEST
+// ===============================
+function startTest(){
+    document.getElementById("cover").style.display="none";
+    document.getElementById("test-container").style.display="block";
+
+    questionOrder=Object.keys(baseQuestions).sort(()=>Math.random()-0.5);
+    currentIndex=0;
+    answered=0;
+
+    showNextBaseQuestion();
+}
+
+function updateCounter(){
+    document.getElementById("question-counter").innerText=
+        "Domanda "+answered+" di "+totalQuestions;
+}
+
+// ===============================
+// DOMANDE BASE
+// ===============================
+function showNextBaseQuestion(){
+    if(currentIndex>=questionOrder.length){
+        generateAdaptiveQuestions();
+        return;
+    }
+
+    const axis=questionOrder[currentIndex];
+    const questionText=baseQuestions[axis][0];
+
+    renderQuestion(axis,questionText,()=>{
+        currentIndex++;
+        showNextBaseQuestion();
+    });
+}
+
+// ===============================
+// DOMANDE ADATTIVE
+// ===============================
+function generateAdaptiveQuestions(){
+    adaptiveList=[];
+
+    Object.keys(adaptiveQuestions).forEach(axis=>{
+        const shuffled=adaptiveQuestions[axis].sort(()=>Math.random()-0.5);
+        adaptiveList.push({axis:axis,questions:shuffled.slice(0,2)});
+    });
+
+    finalQuestions=[];
+    adaptiveList.forEach(item=>{
+        item.questions.forEach(q=>{
+            finalQuestions.push({axis:item.axis,text:q});
+        });
+    });
+
+    finalQuestions=finalQuestions.sort(()=>Math.random()-0.5);
+
+    runAdaptiveSequence(0);
+}
+
+function runAdaptiveSequence(index){
+    if(index>=finalQuestions.length){
+        showCalculateButton();
+        return;
+    }
+
+    const item=finalQuestions[index];
+
+    renderQuestion(item.axis,item.text,()=>{
+        runAdaptiveSequence(index+1);
+    });
+}
+
+// ===============================
+// RENDER DOMANDA
+// ===============================
+function renderQuestion(axis,text,callback){
+    const container=document.getElementById("questions");
+    container.innerHTML="";
+
+    answered++;
+    updateCounter();
+
+    // Titolo fisso BLACK DIAMOND
+    const title=document.createElement("h2");
+    title.className="title-animate";
+    title.style.cssText=`
+        color:var(--gold);
+        font-size:38px;
+        font-weight:800;
+        text-align:center;
+        letter-spacing:4px;
+        margin-bottom:25px;
+        text-transform:uppercase;
+    `;
+    title.innerText="BLACK DIAMOND";
+    container.appendChild(title);
+
+    const qDiv=document.createElement("div");
+    qDiv.className="question animated-text";
+    qDiv.innerText=text;
+
+    const aDiv=document.createElement("div");
+    aDiv.className="answers";
+
+    answerOptions.forEach((opt,i)=>{
+        const lab=document.createElement("label");
+        lab.style.animationDelay=(i*0.12)+"s";
+        lab.classList.add("animated-text","delay-"+(i+1));
+
+        const inp=document.createElement("input");
+        inp.type="radio";
+        inp.name="answer";
+        inp.value=opt.value;
+
+        lab.appendChild(inp);
+        lab.appendChild(document.createTextNode(opt.label));
+        aDiv.appendChild(lab);
+    });
+
+    container.appendChild(qDiv);
+    container.appendChild(aDiv);
+
+    const btn=document.createElement("button");
+    btn.className="btn-secondary";
+    btn.innerText="Avanti";
+    btn.onclick=()=>{
+        const sel=document.querySelector('input[name="answer"]:checked');
+        if(!sel){ alert("Seleziona una risposta."); return; }
+        scores[axis]+=parseInt(sel.value);
+        callback();
+    };
+    container.appendChild(btn);
+}
+
+// ===============================
+// BOTTONE CALCOLO RISULTATO
+// ===============================
+function showCalculateButton(){
+    const container=document.getElementById("questions");
+    container.innerHTML="";
+
+    const btn=document.createElement("button");
+    btn.className="btn";
+    btn.innerText="Calcola il risultato";
+    btn.onclick=calculateResult;
+
+    container.appendChild(btn);
+}
+
+// ===============================
+// CALCOLO RISULTATO + RADAR + LEGENDA
+// ===============================
+function calculateResult(){
+    const resultDiv=document.getElementById("result");
+    resultDiv.style.display="block";
+
+    let norm={};
+    for(let axis in scores){
+        norm[axis]=Math.round(scores[axis]/15*100);
+    }
+
+    const animals={
+        leone:(norm.dominanza+norm.decisione)/2,
+        gufo:(norm.logica+norm.precisione)/2,
+        delfino:(norm.comunicazione+norm.sensibilita)/2,
+        volpe:(norm.creativita+norm.adattamento)/2
+    };
+
+    const sorted=Object.entries(animals).sort((a,b)=>b[1]-a[1]);
+    const dominantKey=sorted[0][0];
+    const dominantScore=sorted[0][1];
+
+    const labels={
+        leone:"🦁 LEONE — Leadership & Decisione",
+        gufo:"🦉 GUFO — Logica & Precisione",
+        delfino:"🐬 DELFINO — Comunicazione & Sensibilità",
+        volpe:"🦊 VOLPE — Creatività & Adattamento"
+    };
+
+    const axisLabels = {
+        dominanza: "Dominanza (leadership, presenza, comando)",
+        decisione: "Decisione (rapidità, sicurezza, direzione)",
+        logica: "Logica (analisi, razionalità, struttura)",
+        precisione: "Precisione (dettaglio, ordine, accuratezza)",
+        comunicazione: "Comunicazione (relazione, chiarezza, dialogo)",
+        sensibilita: "Sensibilità (empatia, ascolto emotivo)",
+        creativita: "Creatività (idee nuove, visione, innovazione)",
+        adattamento: "Adattamento (flessibilità, cambiamento, resilienza)"
+    };
+
+    const radarSVG=buildRadar(norm);
+
+    resultDiv.innerHTML=`
+        <h2 class="title-animate" style="font-size:36px;">Risultato del Test</h2>
+        <p style="font-size:26px;color:var(--gold);margin-bottom:10px;">
+            <b>${labels[dominantKey]}</b> — punteggio: ${dominantScore}/100
+        </p>
+
+        <div id="radar-container" style="margin-top:20px;margin-bottom:20px;">
+            ${radarSVG}
+        </div>
+
+        <div id="legend" style="margin-top:20px;font-size:20px;line-height:1.7;">
+            <h3 style="color:var(--gold-light);font-size:26px;margin-bottom:10px;">Legenda dettagliata degli assi</h3>
+            <ul style="list-style:disc;padding-left:24px;">
+                <li><b>Dominanza:</b> ${axisLabels.dominanza} — <b>${norm.dominanza}/100</b></li>
+                <li><b>Decisione:</b> ${axisLabels.decisione} — <b>${norm.decisione}/100</b></li>
+                <li><b>Logica:</b> ${axisLabels.logica} — <b>${norm.logica}/100</b></li>
+                <li><b>Precisione:</b> ${axisLabels.precisione} — <b>${norm.precisione}/100</b></li>
+                <li><b>Comunicazione:</b> ${axisLabels.comunicazione} — <b>${norm.comunicazione}/100</b></li>
+                <li><b>Sensibilità:</b> ${axisLabels.sensibilita} — <b>${norm.sensibilita}/100</b></li>
+                <li><b>Creatività:</b> ${axisLabels.creativita} — <b>${norm.creativita}/100</b></li>
+                <li><b>Adattamento:</b> ${axisLabels.adattamento} — <b>${norm.adattamento}/100</b></li>
+            </ul>
+        </div>
+    `;
+
+    showDetailedAnimal(dominantKey);
+}
+
+// ===============================
+// RADAR SVG
+// ===============================
+function buildRadar(scores){
+    const axesOrder=[
+        scores.dominanza,scores.decisione,scores.logica,scores.precisione,
+        scores.comunicazione,scores.sensibilita,scores.creativita,scores.adattamento
+    ];
+
+    const centerX=160, centerY=160, maxRadius=120;
+
+    let points=axesOrder.map((value,i)=>{
+        let angle=(Math.PI*2/8)*i-Math.PI/2;
+        let radius=(value/100)*maxRadius;
+        let x=centerX+radius*Math.cos(angle);
+        let y=centerY+radius*Math.sin(angle);
+        return `${x},${y}`;
+    }).join(" ");
+
+    let grid="";
+    for(let r=30;r<=120;r+=30){
+        let gridPoints=[];
+        for(let i=0;i<8;i++){
+            let angle=(Math.PI*2/8)*i-Math.PI/2;
+            let x=centerX+r*Math.cos(angle);
+            let y=centerY+r*Math.sin(angle);
+            gridPoints.push(`${x},${y}`);
+        }
+        grid+=`<polygon points="${gridPoints.join(" ")}"
+                 fill="none" stroke="rgba(212,182,118,0.25)" stroke-width="1"/>`;
+    }
+
+    return `
+    <svg viewBox="0 0 320 320" style="max-width:100%;height:auto;">
+        ${grid}
+        <polygon points="${points}"
+            fill="rgba(212,182,118,0.35)"
+            stroke="var(--gold)"
+            stroke-width="3">
+            <animate attributeName="points"
+                     dur="0.8s"
+                     from="${Array(8).fill(centerX+','+centerY).join(' ')}"
+                     to="${points}"
+                     fill="freeze"/>
+        </polygon>
+    </svg>`;
+}
+</script>
+<script>
+// ===============================
+// PROFILI ANIMALI COMPLETI
+// ===============================
+const animalDetails = {
+    leone: {
+        title: "🦁 LEONE — Leadership & Decisione",
+        description: `
+            Il Leone rappresenta forza, guida e capacità decisionale.
+            Ama prendere il comando, definire obiettivi chiari e guidare gli altri.
+        `,
+        pros: [
+            "Leadership naturale",
+            "Decisioni rapide",
+            "Determinazione",
+            "Coraggio",
+            "Responsabilità",
+            "Energia motivante"
+        ],
+        cons: [
+            "Rischio di dominanza",
+            "Impazienza",
+            "Difficoltà a delegare",
+            "Rigidità",
+            "Stress da controllo",
+            "Decisioni troppo rapide"
+        ],
+        improve: [
+            "Ascolto attivo",
+            "Delegare con fiducia",
+            "Accettare ritmi diversi",
+            "Gestire il conflitto",
+            "Sviluppare empatia",
+            "Condividere la leadership"
+        ],
+        path: `
+            Ruoli ideali: manager, team leader, project leader, imprenditore.
+        `,
+        conclusion: `
+            Il tuo profilo mostra una forte energia direzionale e una naturale capacità di guidare.
+            Con un lavoro mirato sull’ascolto e sulla gestione delle pressioni, puoi diventare un
+            leader ancora più completo, capace di ispirare e far crescere chi ti circonda.
+        `,
+        motivation: `
+            Ricorda: la vera leadership non è dominare, ma elevare gli altri.
+            Il tuo potenziale è già presente — ora è il momento di affinarlo e portarlo al livello successivo.
+        `
+    },
+
+    gufo: {
+        title: "🦉 GUFO — Logica & Precisione",
+        description: `
+            Il Gufo è analisi, razionalità e ordine.
+            Ama capire, approfondire e portare struttura.
+        `,
+        pros: [
+            "Analisi profonda",
+            "Precisione",
+            "Affidabilità",
+            "Pensiero strutturato",
+            "Controllo qualità",
+            "Gestione dati"
+        ],
+        cons: [
+            "Overthinking",
+            "Lentezza decisionale",
+            "Rigidità",
+            "Distanza emotiva",
+            "Difficoltà nei cambiamenti",
+            "Perfezionismo"
+        ],
+        improve: [
+            "Accettare l’imperfezione",
+            "Comunicare con empatia",
+            "Agire più rapidamente",
+            "Delegare analisi",
+            "Allenare flessibilità",
+            "Sperimentare"
+        ],
+        path: `
+            Ruoli ideali: analisi dati, finanza, ingegneria, auditing, ricerca.
+        `,
+        conclusion: `
+            Il tuo profilo evidenzia una mente lucida, profonda e orientata alla qualità.
+            Lavorando sulla flessibilità e sulla velocità decisionale, puoi diventare una figura
+            di riferimento in qualsiasi contesto tecnico o strategico.
+        `,
+        motivation: `
+            La tua precisione è un dono raro: usala come base per costruire sicurezza,
+            non come limite che ti trattiene. Ogni passo avanti è progresso.
+        `
+    },
+
+    delfino: {
+        title: "🐬 DELFINO — Comunicazione & Sensibilità",
+        description: `
+            Il Delfino è empatia, armonia e connessione.
+            Ama ascoltare, comprendere e creare relazioni positive.
+        `,
+        pros: [
+            "Empatia",
+            "Armonia nel team",
+            "Mediazione",
+            "Ascolto",
+            "Comunicazione chiara",
+            "Sensibilità"
+        ],
+        cons: [
+            "Evita il conflitto",
+            "Difficoltà a dire no",
+            "Assorbe emozioni altrui",
+            "Indecisione",
+            "Bisogno di approvazione",
+            "Confini deboli"
+        ],
+        improve: [
+            "Assertività",
+            "Porre confini",
+            "Gestire il conflitto",
+            "Proteggere energia",
+            "Dire no senza colpa",
+            "Separare emozioni"
+        ],
+        path: `
+            Ruoli ideali: HR, formazione, customer care, coaching, comunicazione.
+        `,
+        conclusion: `
+            Il tuo profilo mostra una sensibilità preziosa e una capacità unica di creare armonia.
+            Rafforzando i confini personali e l’assertività, puoi diventare un punto di riferimento
+            per la crescita emotiva e relazionale degli altri.
+        `,
+        motivation: `
+            La tua empatia è una forza, non una debolezza.
+            Quando impari a proteggerti, diventi inarrestabile.
+        `
+    },
+
+    volpe: {
+        title: "🦊 VOLPE — Creatività & Adattamento",
+        description: `
+            La Volpe è ingegno, creatività e flessibilità.
+            Ama innovare, cambiare e trovare soluzioni originali.
+        `,
+        pros: [
+            "Creatività",
+            "Adattabilità",
+            "Soluzioni originali",
+            "Curiosità",
+            "Innovazione",
+            "Energia"
+        ],
+        cons: [
+            "Dispersione",
+            "Difficoltà con routine",
+            "Troppi progetti aperti",
+            "Disorganizzazione",
+            "Perdita di focus",
+            "Fatica con procedure"
+        ],
+        improve: [
+            "Strutturare il lavoro",
+            "Chiudere i progetti",
+            "Stabilire priorità",
+            "Collaborare con profili organizzati",
+            "Routine leggere",
+            "Disciplinarsi"
+        ],
+        path: `
+            Ruoli ideali: marketing creativo, design, innovazione, consulenza.
+        `,
+        conclusion: `
+            Il tuo profilo rivela una mente brillante, dinamica e ricca di idee.
+            Con un po’ più di struttura e continuità, puoi trasformare la tua creatività
+            in risultati concreti e di grande impatto.
+        `,
+        motivation: `
+            La tua visione è il tuo superpotere.
+            Quando impari a incanalarla, diventi una forza creativa straordinaria.
+        `
+    }
+};
+
+// ===============================
+// MOSTRA PROFILO COMPLETO + CONCLUSIONI
+// ===============================
+function showDetailedAnimal(key){
+    const d = animalDetails[key];
+    const box = document.getElementById("result");
+
+    box.innerHTML += `
+        <h2 style="margin-top:40px;font-size:32px;color:var(--gold);">${d.title}</h2>
+
+        <p style="font-size:22px;line-height:1.6;margin-top:10px;">
+            ${d.description}
+        </p>
+
+        <h3 style="color:var(--gold-light);font-size:26px;margin-top:30px;">Punti di Forza</h3>
+        <ul style="font-size:22px;line-height:1.6;">
+            ${d.pros.map(p=>`<li>${p}</li>`).join("")}
+        </ul>
+
+        <h3 style="color:var(--gold-light);font-size:26px;margin-top:30px;">Punti di Attenzione</h3>
+        <ul style="font-size:22px;line-height:1.6;">
+            ${d.cons.map(p=>`<li>${p}</li>`).join("")}
+        </ul>
+
+        <h3 style="color:var(--gold-light);font-size:26px;margin-top:30px;">Miglioramento</h3>
+        <ul style="font-size:22px;line-height:1.6;">
+            ${d.improve.map(p=>`<li>${p}</li>`).join("")}
+        </ul>
+
+        <h3 style="color:var(--gold-light);font-size:26px;margin-top:30px;">Percorso da Seguire</h3>
+        <p style="font-size:22px;line-height:1.6;">
+            ${d.path}
+        </p>
+
+        <h3 style="color:var(--gold-light);font-size:26px;margin-top:30px;">Conclusioni</h3>
+        <p style="font-size:22px;line-height:1.6;">
+            ${d.conclusion}
+        </p>
+
+        <h3 style="color:var(--gold-light);font-size:26px;margin-top:30px;">Messaggio Finale Motivazionale</h3>
+        <p style="font-size:22px;line-height:1.6;font-style:italic;color:var(--gold-light);">
+            ${d.motivation}
+        </p>
+
+        <h2 style="margin-top:50px;color:var(--gold);font-size:30px;">Firma del Manager</h2>
+        <input id="firma-manager" type="text" placeholder="Inserisci la firma"
+               style="width:100%;padding:16px;font-size:24px;border-radius:8px;border:1px solid var(--gold-dark);background:#111;color:#fff;margin-top:10px;">
+
+        <button onclick="generatePDFSection()" class="btn-secondary" style="margin-top:30px;font-size:24px;">
+            Esporta PDF
+        </button>
+    `;
+}
+
+// ===============================
+// PDF
+// ===============================
+function generatePDFSection(){
+    window.print();
+}
+</script>
+
+<footer style="text-align:center;color:#777;padding:20px 0;margin-top:40px;">
+    <div style="font-size:20px;color:var(--gold-light);">
+        BLACK DIAMOND © 2026 — Test della Personalità
+    </div>
+    <div style="font-size:18px;color:var(--gold-dark);margin-top:6px;">
+        Web Designer Mauro Dell’Olio
+    </div>
+</footer>
+
+</body>
+</html>
+
+
+
